@@ -412,6 +412,31 @@ h1 span { color: var(--frambuesa); }
 .detalles dt .pixel-icon { color: var(--frambuesa); }
 .detalles dd { margin: 0.15rem 0 0 1.425rem; color: #75415d; overflow-wrap: anywhere; }
 
+.respuesta-invitacion {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid #f3c9dd;
+}
+
+.respuesta-invitacion h3 { margin: 0; font-size: 1.25rem; }
+.respuesta-invitacion p { margin: 0.6rem auto; overflow-wrap: anywhere; }
+
+.acciones-respuesta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+
+.acciones-respuesta .boton:disabled {
+  cursor: default;
+  opacity: 0.65;
+  transform: none;
+}
+
+.respuesta-invitacion [role="alert"] { color: #9d1a52; font-weight: 800; }
+
 @media (max-width: 1260px) {
   .adornos { display: none; }
 }

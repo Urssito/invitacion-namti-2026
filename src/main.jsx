@@ -1,9 +1,10 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/pixelify-sans'
 import { invitacion } from './invitacion.js'
 import { PixelIcon } from './PixelIcon.jsx'
+import Respuesta from './Respuesta.jsx'
 import fiesta from './assets/fiesta-pixel.webp'
 import kitty from './assets/hello-kitty.png'
 import melody from './assets/my-melody.png'
@@ -52,9 +53,12 @@ function Ventana({ dialogRef, id, icono, titulo, children }) {
 function App() {
   const invitacionRef = useRef(null)
   const minijuegoRef = useRef(null)
+  const [invitacionAbierta, setInvitacionAbierta] = useState(false)
+  const token = new URLSearchParams(window.location.search).get('invitacion')
 
   function abrirInvitacion() {
     if (minijuegoRef.current.open) minijuegoRef.current.close()
+    setInvitacionAbierta(true)
     invitacionRef.current.showModal()
   }
 
@@ -151,6 +155,7 @@ function App() {
             </div>
           ))}
         </dl>
+        {invitacionAbierta && <Respuesta token={token} />}
       </Ventana>
 
       <Ventana dialogRef={minijuegoRef} id="titulo-minijuego" icono="game" titulo="Minijuego">
@@ -163,5 +168,12 @@ function App() {
   )
 }
 
-document.title = `El cumple de ${invitacion.nombre}`
-createRoot(document.getElementById('root')).render(<App />)
+const root = createRoot(document.getElementById('root'))
+
+if (['/admin', '/admin/'].includes(window.location.pathname)) {
+  document.title = `Invitados · El cumple de ${invitacion.nombre}`
+  import('./Admin.jsx').then(({ default: Admin }) => root.render(<Admin />))
+} else {
+  document.title = `El cumple de ${invitacion.nombre}`
+  root.render(<App />)
+}
