@@ -104,10 +104,14 @@ async function guestRows() {
     throw new Error('La primera fila de la pestaña de invitados debe ser: Nombre, Código, Estado, Actualizado.')
   }
 
-  return rows.flatMap(([name, token, status = 'pending', updatedAt = ''], index) => {
-    if (!name && !token && !updatedAt && status === 'pending') return []
+  return rows.flatMap((cells, index) => {
+    const values = cells.map((cell) => typeof cell === 'string' ? cell.trim() : cell)
+    const [name, token, storedStatus, updatedAt = ''] = values
+    const status = storedStatus == null || storedStatus === '' ? 'pending' : storedStatus
 
-    if (typeof name !== 'string' || !name.trim() || typeof token !== 'string'
+    if ([name, token, updatedAt].every((cell) => cell == null || cell === '') && status === 'pending') return []
+
+    if (typeof name !== 'string' || !name || typeof token !== 'string'
       || !tokenPattern.test(token) || !guestStatuses.has(status)) {
       throw new Error(`La fila ${index + 2} de la pestaña de invitados contiene datos inválidos.`)
     }
