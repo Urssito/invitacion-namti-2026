@@ -40,8 +40,8 @@ export default function Minijuego({ abrirInvitacion, recuperarInvitacion }) {
         {encontrado
           ? '¡Encontraste a Anabela con el sobre!'
           : ultimo
-            ? `Anabela no está debajo ${ultimo.lugar}. Buscá en otro lugar.`
-            : '¡Anabela se robó la invitación! Levantá los objetos para encontrarla.'}
+            ? `La Anabela no está debajo ${ultimo.lugar}. Buscá en otro lugar.`
+            : '¡La Anabela se robó la invitación! Levantá los objetos para encontrarla.'}
       </p>
 
       <div className="busqueda-escena" role="group" aria-label="Living de Anabela" aria-describedby="instrucciones-busqueda">

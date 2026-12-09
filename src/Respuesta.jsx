@@ -115,7 +115,7 @@ export default function Respuesta({ token, alGuardar }) {
             >
               <fieldset className="selector-avatar" disabled={guardando} aria-describedby="visibilidad-avatar">
                 <legend>Elegí tu avatar</legend>
-                <p id="visibilidad-avatar">Tu primer nombre y tu avatar aparecerán en La pandilla.</p>
+                <p id="visibilidad-avatar">Tu primer nombre y tu avatar aparecerán en confirmados.</p>
                 <div className="opciones-avatar">
                   {avatares.map((avatar) => (
                     <label key={avatar.id} className="opcion-avatar">
@@ -155,7 +155,7 @@ export default function Respuesta({ token, alGuardar }) {
             {(guardando || leyendas[invitado.status]) && (
               <p>{guardando ? 'Guardando tu respuesta…' : leyendas[invitado.status]}</p>
             )}
-            {!guardando && avatarGuardado && <p>Tu avatar en La pandilla es <strong>{avatarGuardado.nombre}</strong>.</p>}
+            {!guardando && avatarGuardado && <p>Tu avatar en confirmados es <strong>{avatarGuardado.nombre}</strong>.</p>}
           </div>
         </>
       )}

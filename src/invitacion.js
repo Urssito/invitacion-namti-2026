@@ -1,5 +1,5 @@
 export const invitacion = {
-  nombre: 'Namti',
+  nombre: 'Natiled',
   fecha: '19/12/2026',
   horario: '18:30',
   lugar: 'Hotel Libertador',

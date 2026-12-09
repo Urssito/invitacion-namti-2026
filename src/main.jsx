@@ -155,12 +155,12 @@ function App() {
             <p className="saludo"><PixelIcon name="heart" /> ¡TE ESPERAMOS!</p>
             <h1 id="titulo-principal">¡Fiesta de<br /><span>cumpleaños!</span></h1>
             <p className="bienvenida">
-              Los gatitos y sus amigos te esperan para festejar el cumple de {invitacion.nombre}. ¡Vení a celebrar!
+              Usted está formalmente invitado al pumple de la {invitacion.nombre} llegate!
             </p>
             <div className="acciones">
-              <button className="boton boton-principal" type="button" aria-haspopup="dialog" onClick={abrirInvitacion}>
+              {/* <button className="boton boton-principal" type="button" aria-haspopup="dialog" onClick={abrirInvitacion}>
                 <PixelIcon name="envelope" /> Ver invitación
-              </button>
+              </button> */}
               <button
                 className="boton boton-secundario"
                 type="button"
@@ -168,7 +168,7 @@ function App() {
                 onClick={abrirMinijuego}
               >
                 <PixelIcon name="game" />
-                Buscar a Anabela
+                Ver invitación
               </button>
             </div>
           </div>
@@ -185,7 +185,7 @@ function App() {
         </section>
 
         <section className="pandilla" aria-labelledby="titulo-pandilla">
-          <h2 id="titulo-pandilla"><PixelIcon name="sparkle" /> La pandilla</h2>
+          <h2 id="titulo-pandilla"><PixelIcon name="sparkle" /> Confirmaron</h2>
           <ul className="personajes">
             {personajes.map((avatar) => (
               <li key={avatar.id}>
