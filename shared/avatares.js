@@ -4,7 +4,7 @@ export const personajes = [
   { id: 'kuromi', nombre: 'Kuromi' },
   { id: 'cinnamoroll', nombre: 'Cinnamoroll' },
   { id: 'pompompurin', nombre: 'Pompompurin' },
-  { id: 'gato-atigrado', nombre: 'Gatito atigrado' },
+  { id: 'gato-atigrado', nombre: 'Anabela' },
 ]
 
 const avataresAdicionales = [
