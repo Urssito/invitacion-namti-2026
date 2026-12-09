@@ -17,8 +17,8 @@ export function json(data, status = 200, headers = {}) {
   })
 }
 
-export function methodNotAllowed() {
-  return json({ error: 'Método no permitido.' }, 405, { Allow: 'GET, POST' })
+export function methodNotAllowed(allow = 'GET, POST') {
+  return json({ error: 'Método no permitido.' }, 405, { Allow: allow })
 }
 
 export function errorResponse(error) {

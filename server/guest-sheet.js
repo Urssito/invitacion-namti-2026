@@ -1,7 +1,10 @@
 import { createSign, randomBytes } from 'node:crypto'
+import { avatares } from '../shared/avatares.js'
 import { RequestError } from './http.js'
 
 const columns = ['Nombre', 'Código', 'Estado', 'Actualizado']
+const avatarHeader = 'Avatar'
+const avatarIds = new Set(avatares.map(({ id }) => id))
 const guestStatuses = new Set(['pending', 'accepted', 'declined'])
 const tokenPattern = /^[A-Za-z0-9_-]{32}$/
 const tokenEndpoint = 'https://oauth2.googleapis.com/token'
@@ -96,17 +99,19 @@ async function sheetsValues(range, method = 'GET', values) {
   return response.json()
 }
 
-async function guestRows() {
-  const { values = [] } = await sheetsValues('A1:D')
+async function readGuestSheet() {
+  const { values = [] } = await sheetsValues('A1:E')
   const [header = [], ...rows] = values
 
   if (!columns.every((column, index) => header[index] === column)) {
     throw new Error('La primera fila de la pestaña de invitados debe ser: Nombre, Código, Estado, Actualizado.')
   }
 
-  return rows.flatMap((cells, index) => {
+  const hasAvatarColumn = header[4] === avatarHeader
+  const canAddAvatarColumn = values.every((cells) => cells[4] == null || cells[4] === '')
+  const guests = rows.flatMap((cells, index) => {
     const values = cells.map((cell) => typeof cell === 'string' ? cell.trim() : cell)
-    const [name, token, storedStatus, updatedAt = ''] = values
+    const [name, token, storedStatus, updatedAt = '', storedAvatarId] = values
     const status = storedStatus == null || storedStatus === '' ? 'pending' : storedStatus
 
     if ([name, token, updatedAt].every((cell) => cell == null || cell === '') && status === 'pending') return []
@@ -116,13 +121,24 @@ async function guestRows() {
       throw new Error(`La fila ${index + 2} de la pestaña de invitados contiene datos inválidos.`)
     }
 
-    return [{ row: index + 2, guest: { name, token, status, updatedAt } }]
+    const avatarId = hasAvatarColumn && status === 'accepted' && avatarIds.has(storedAvatarId)
+      ? storedAvatarId
+      : null
+    return [{ row: index + 2, guest: { name, token, status, updatedAt }, avatarId }]
   })
+  return { guests, hasAvatarColumn, canAddAvatarColumn }
 }
 
 export async function listGuests() {
-  const rows = await guestRows()
-  return rows.map(({ guest }) => guest)
+  const { guests } = await readGuestSheet()
+  return guests.map(({ guest }) => guest)
+}
+
+export async function listPandilla() {
+  const { guests } = await readGuestSheet()
+  return guests
+    .filter(({ avatarId }) => avatarId)
+    .map(({ guest: { name }, avatarId }) => ({ name: name.split(/\s/u, 1)[0], avatarId }))
 }
 
 export async function createGuest(input) {
@@ -131,7 +147,7 @@ export async function createGuest(input) {
     throw new RequestError(400, 'Ingresá un nombre de hasta 120 caracteres, en una sola línea.')
   }
 
-  await guestRows()
+  await readGuestSheet()
   const guest = { name, token: randomBytes(24).toString('base64url'), status: 'pending', updatedAt: '' }
   await sheetsValues('A1:D', 'POST', [[guest.name, guest.token, guest.status, guest.updatedAt]])
   return guest
@@ -139,9 +155,9 @@ export async function createGuest(input) {
 
 async function findGuest(token) {
   if (typeof token === 'string' && tokenPattern.test(token)) {
-    const rows = await guestRows()
-    const matches = rows.filter(({ guest }) => guest.token === token)
-    if (matches.length === 1) return matches[0]
+    const { guests, hasAvatarColumn, canAddAvatarColumn } = await readGuestSheet()
+    const matches = guests.filter(({ guest }) => guest.token === token)
+    if (matches.length === 1) return { ...matches[0], hasAvatarColumn, canAddAvatarColumn }
     if (matches.length > 1) throw new Error('La pestaña de invitados contiene códigos duplicados.')
   }
 
@@ -149,17 +165,33 @@ async function findGuest(token) {
 }
 
 export async function guestResponse(token) {
-  const { guest: { name, status } } = await findGuest(token)
-  return { name, status }
+  const { guest: { name, status }, avatarId } = await findGuest(token)
+  return { name, status, avatarId }
 }
 
-export async function saveGuestResponse(token, status) {
+export async function saveGuestResponse(token, status, selectedAvatarId) {
   if (status !== 'accepted' && status !== 'declined') {
     throw new RequestError(400, 'Elegí si vas a poder venir.')
   }
 
-  const { row, guest } = await findGuest(token)
+  const savesAvatar = status === 'accepted' && selectedAvatarId !== undefined
+  if (savesAvatar && !avatarIds.has(selectedAvatarId)) {
+    throw new RequestError(400, 'Elegí un avatar del catálogo.')
+  }
+
+  const { row, guest, avatarId, hasAvatarColumn, canAddAvatarColumn } = await findGuest(token)
+  if (savesAvatar && !hasAvatarColumn) {
+    if (!canAddAvatarColumn) {
+      throw new Error('La columna E de la pestaña de invitados debe tener el encabezado Avatar.')
+    }
+    await sheetsValues('E1', 'PUT', [[avatarHeader]])
+  }
+
   const updatedAt = new Date().toISOString()
-  await sheetsValues(`C${row}:D${row}`, 'PUT', [[status, updatedAt]])
-  return { name: guest.name, status }
+  if (savesAvatar || (status === 'declined' && (hasAvatarColumn || canAddAvatarColumn))) {
+    await sheetsValues(`C${row}:E${row}`, 'PUT', [[status, updatedAt, savesAvatar ? selectedAvatarId : '']])
+  } else {
+    await sheetsValues(`C${row}:D${row}`, 'PUT', [[status, updatedAt]])
+  }
+  return { name: guest.name, status, avatarId: status === 'accepted' ? selectedAvatarId ?? avatarId : null }
 }

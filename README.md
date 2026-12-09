@@ -36,7 +36,7 @@ totales de aceptados, declinados y pendientes.
 2. En la primera fila, pegá estos encabezados desde la celda `A1`.
 
    ```text
-   Nombre	Código	Estado	Actualizado
+   Nombre	Código	Estado	Actualizado	Avatar
    ```
 
 3. En [Google Cloud Console](https://console.cloud.google.com/), creá o elegí un
@@ -48,6 +48,10 @@ totales de aceptados, declinados y pendientes.
    `client_email` que figura en ese JSON. En **Acceso general**, dejá **Restringido**.
 6. Copiá el ID de la hoja de cálculo. Es la parte entre `/d/` y `/edit` en la URL,
    antes de cualquier parámetro como `gid`.
+
+Si ya tenés una hoja con las primeras cuatro columnas, la primera confirmación con
+avatar agrega el encabezado `Avatar` en `E1` cuando la columna `E` está vacía.
+También podés escribir ese encabezado manualmente si la columna está disponible.
 
 [Instrucciones de Google para crear una cuenta de servicio](https://developers.google.com/workspace/guides/create-credentials#service-account)
 
@@ -76,9 +80,13 @@ despliegue después de guardar las variables.
 ### 3. Probá el flujo
 
 1. Abrí `https://<tu-dominio>/admin`, ingresá la contraseña y creá un invitado.
-2. Copiá su enlace y abrilo en una ventana privada. Entrá en **Ver invitación** y
-   seleccioná **Voy** o **No puedo ir**.
-3. Volvé al panel, actualizá la lista y corroborá el estado. Podés abrir el mismo
+2. Copiá su enlace y abrilo en una ventana privada. Entrá en **Ver invitación**,
+   tocá **Voy**, elegí un avatar y tocá **Confirmar asistencia**. También podés
+   elegir **Confirmar sin avatar** o responder **No puedo ir**.
+3. Comprobá que **La pandilla** muestre el primer nombre y el avatar de quien
+   confirmó. Al cambiar la respuesta a **No puedo ir**, esa persona sale de la
+   pandilla.
+4. Volvé al panel, actualizá la lista y corroborá el estado. Podés abrir el mismo
    enlace para cambiar la respuesta. El código personal permite responder y
    cambiar la respuesta, así que compartilo solo con su destinatario.
 
@@ -88,3 +96,18 @@ los datos y evitá mover, ordenar o borrar filas mientras se reciben respuestas.
 Para probar también la API en local, configurá las variables en **Development**
 y ejecutá `npx vercel dev` desde el proyecto vinculado. `npm run dev` levanta
 solo la interfaz de Vite.
+
+## Agregar imágenes al catálogo de avatares
+
+1. Guardá las imágenes terminadas en `public/avatares/`.
+2. En `shared/avatares.js`, agregá una entrada por imagen al catálogo con un
+   `id` único, un `nombre` y el nombre exacto del `archivo`.
+
+   ```js
+   { id: 'zorro', nombre: 'Zorro', archivo: 'zorro.webp' }
+   ```
+
+3. Desplegá el cambio para que aparezcan las nuevas opciones.
+
+Google Sheets guarda el `id` elegido. Conservá el identificador si actualizás
+la imagen o el nombre de un avatar que alguien ya eligió.

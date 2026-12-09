@@ -1,33 +1,22 @@
-import React, { useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/pixelify-sans'
 import { invitacion } from './invitacion.js'
 import { PixelIcon } from './PixelIcon.jsx'
 import Respuesta from './Respuesta.jsx'
+import Minijuego from './Minijuego.jsx'
 import fiesta from './assets/fiesta-pixel.webp'
-import kitty from './assets/hello-kitty.png'
-import melody from './assets/my-melody.png'
-import kuromi from './assets/kuromi.png'
-import cinnamoroll from './assets/cinnamoroll.png'
-import pompompurin from './assets/pompompurin.png'
-import atigrado from './assets/gato-atigrado.png'
+import { personajes } from '../shared/avatares.js'
+import { avataresPorId, Retrato } from './Avatar.jsx'
 import './styles.css'
 
-const personajes = [
-  { nombre: 'Hello Kitty', imagen: kitty },
-  { nombre: 'My Melody', imagen: melody },
-  { nombre: 'Kuromi', imagen: kuromi },
-  { nombre: 'Cinnamoroll', imagen: cinnamoroll },
-  { nombre: 'Pompompurin', imagen: pompompurin },
-  { nombre: 'Gatito atigrado', imagen: atigrado },
-]
-
-function Ventana({ dialogRef, id, icono, titulo, children }) {
+function Ventana({ dialogRef, id, icono, titulo, className = '', children }) {
   return (
     <dialog
       ref={dialogRef}
-      className="dialogo"
+      className={`dialogo ${className}`}
       aria-labelledby={id}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current.close()
@@ -53,19 +42,83 @@ function Ventana({ dialogRef, id, icono, titulo, children }) {
 function App() {
   const invitacionRef = useRef(null)
   const minijuegoRef = useRef(null)
+  const cubiertaRef = useRef(null)
+  const animacionesInvitacion = useRef([])
   const [invitacionAbierta, setInvitacionAbierta] = useState(false)
+  const [partida, setPartida] = useState(0)
+  const [invitados, setInvitados] = useState([])
+  const [revisionPandilla, setRevisionPandilla] = useState(0)
   const token = new URLSearchParams(window.location.search).get('invitacion')
 
-  function abrirInvitacion() {
+  useEffect(() => {
+    const controlador = new AbortController()
+
+    async function cargarPandilla() {
+      try {
+        const respuesta = await fetch('/api/pandilla', { signal: controlador.signal })
+        if (!respuesta.ok) return
+        const { guests } = await respuesta.json()
+        if (Array.isArray(guests) && !controlador.signal.aborted) setInvitados(guests)
+      } catch {
+        // La portada conserva sus personajes si la lista no está disponible.
+      }
+    }
+
+    cargarPandilla()
+    return () => controlador.abort()
+  }, [revisionPandilla])
+
+  function actualizarPandilla() {
+    setRevisionPandilla((revision) => revision + 1)
+  }
+
+  const abrirInvitacion = useCallback(() => {
+    animacionesInvitacion.current.forEach((animacion) => animacion.cancel())
+    animacionesInvitacion.current = []
     if (minijuegoRef.current.open) minijuegoRef.current.close()
-    setInvitacionAbierta(true)
+    flushSync(() => setInvitacionAbierta(true))
     invitacionRef.current.showModal()
+  }, [])
+
+  const recuperarInvitacion = useCallback((sobre) => {
+    if (!minijuegoRef.current.open) return
+
+    const origen = sobre.getBoundingClientRect()
+    abrirInvitacion()
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !origen.width || !origen.height) return
+
+    const panel = invitacionRef.current
+    const destino = panel.getBoundingClientRect()
+    const horizontal = origen.left - destino.left
+    const vertical = origen.top - destino.top
+    const escalaX = origen.width / destino.width
+    const escalaY = origen.height / destino.height
+    const duracion = 620
+
+    animacionesInvitacion.current = [
+      panel.animate([
+        { transformOrigin: 'top left', transform: `translate(${horizontal}px, ${vertical}px) scale(${escalaX}, ${escalaY})` },
+        { transformOrigin: 'top left', transform: 'none' },
+      ], { duration: duracion, easing: 'cubic-bezier(0.2, 0.68, 0.25, 1)' }),
+      cubiertaRef.current.animate([
+        { opacity: 1 },
+        { opacity: 1, offset: 0.32 },
+        { opacity: 0, offset: 0.82 },
+        { opacity: 0 },
+      ], { duration: duracion }),
+    ]
+  }, [abrirInvitacion])
+
+  function abrirMinijuego() {
+    setPartida((actual) => actual + 1)
+    minijuegoRef.current.showModal()
   }
 
   const detalles = [
     { icono: 'calendar', etiqueta: 'Fecha', valor: invitacion.fecha },
     { icono: 'clock', etiqueta: 'Horario', valor: invitacion.horario },
-    { icono: 'pin', etiqueta: 'Lugar', valor: invitacion.lugar },
+    { icono: 'pin', etiqueta: 'Lugar', valor: invitacion.lugar, enlace: invitacion.enlaceMaps },
   ]
 
   return (
@@ -112,10 +165,10 @@ function App() {
                 className="boton boton-secundario"
                 type="button"
                 aria-haspopup="dialog"
-                onClick={() => minijuegoRef.current.showModal()}
+                onClick={abrirMinijuego}
               >
                 <PixelIcon name="game" />
-                <span className="boton-etiqueta">Minijuego <small>Próximamente</small></span>
+                Buscar a Anabela
               </button>
             </div>
           </div>
@@ -134,35 +187,65 @@ function App() {
         <section className="pandilla" aria-labelledby="titulo-pandilla">
           <h2 id="titulo-pandilla"><PixelIcon name="sparkle" /> La pandilla</h2>
           <ul className="personajes">
-            {personajes.map(({ nombre, imagen }) => (
-              <li key={nombre}>
-                <span className="retrato"><img src={imagen} alt="" width="52" height="52" /></span>
-                <span>{nombre}</span>
+            {personajes.map((avatar) => (
+              <li key={avatar.id}>
+                <Retrato avatar={avatar} />
+                <span>{avatar.nombre}</span>
               </li>
             ))}
+            {invitados.map(({ name, avatarId }, index) => {
+              const avatar = avataresPorId.get(avatarId)
+              if (!avatar) return null
+
+              return (
+                <li key={`invitado-${index}`}>
+                  <Retrato avatar={avatar} />
+                  <span>{name}</span>
+                </li>
+              )
+            })}
           </ul>
         </section>
       </main>
 
       <footer className="pie"><PixelIcon name="heart" /> ¡Nos vemos en la fiesta!</footer>
 
-      <Ventana dialogRef={invitacionRef} id="titulo-invitacion" icono="envelope" titulo={`El cumple de ${invitacion.nombre}`}>
+      <Ventana
+        dialogRef={invitacionRef}
+        id="titulo-invitacion"
+        icono="envelope"
+        titulo={`El cumple de ${invitacion.nombre}`}
+        className="dialogo-invitacion"
+      >
         <dl className="detalles">
-          {detalles.map(({ icono, etiqueta, valor }) => (
+          {detalles.map(({ icono, etiqueta, valor, enlace }) => (
             <div key={etiqueta}>
               <dt><PixelIcon name={icono} /> {etiqueta}</dt>
-              <dd>{valor || 'Por confirmar'}</dd>
+              <dd>
+                {valor || (!enlace && 'Por confirmar')}
+                {enlace && (
+                  <a className="enlace-maps" href={enlace} target="_blank" rel="noopener noreferrer">
+                    Ver en Google Maps
+                  </a>
+                )}
+              </dd>
             </div>
           ))}
         </dl>
-        {invitacionAbierta && <Respuesta token={token} />}
+        {invitacionAbierta && <Respuesta token={token} alGuardar={actualizarPandilla} />}
+        <span ref={cubiertaRef} className="sobre-carta invitacion-sobre" aria-hidden="true" />
       </Ventana>
 
-      <Ventana dialogRef={minijuegoRef} id="titulo-minijuego" icono="game" titulo="Minijuego">
-        <p>Pronto vas a poder jugar desde tu celu o compu para descubrir la invitación.</p>
-        <button className="boton boton-principal" type="button" onClick={abrirInvitacion}>
-          <PixelIcon name="envelope" /> Omitir y ver invitación
-        </button>
+      <Ventana
+        dialogRef={minijuegoRef}
+        id="titulo-minijuego"
+        icono="game"
+        titulo="¿Dónde está Anabela?"
+        className="dialogo-minijuego"
+      >
+        {partida > 0 && (
+          <Minijuego key={partida} abrirInvitacion={abrirInvitacion} recuperarInvitacion={recuperarInvitacion} />
+        )}
       </Ventana>
     </div>
   )

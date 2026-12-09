@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react'
 
-const opciones = [
-  { estado: 'accepted', etiqueta: 'Voy', clase: 'boton-principal' },
-  { estado: 'declined', etiqueta: 'No puedo ir', clase: 'boton-secundario' },
-]
+import { avatares } from '../shared/avatares.js'
+import { avataresPorId, Retrato } from './Avatar.jsx'
 
 const leyendas = {
   accepted: 'Tu respuesta guardada es «Voy».',
@@ -19,12 +17,17 @@ async function leerRespuesta(url, opciones) {
   return datos.guest
 }
 
-export default function Respuesta({ token }) {
+export default function Respuesta({ token, alGuardar }) {
   const [invitado, setInvitado] = useState(null)
   const [cargando, setCargando] = useState(Boolean(token))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [intento, setIntento] = useState(0)
+  const [eligiendoAvatar, setEligiendoAvatar] = useState(false)
+  const [avatarId, setAvatarId] = useState('')
+  const confirmado = invitado?.status === 'accepted'
+  const avatarGuardado = confirmado ? avataresPorId.get(invitado.avatarId) : undefined
+  const puedeGuardarAvatar = !guardando && avatarId && avatarId !== avatarGuardado?.id
 
   useEffect(() => {
     if (!token) return
@@ -48,7 +51,13 @@ export default function Respuesta({ token }) {
     setIntento((intento) => intento + 1)
   }
 
-  async function guardar(estado) {
+  function alternarSelector() {
+    setAvatarId(avatarGuardado?.id ?? '')
+    setEligiendoAvatar(!eligiendoAvatar)
+    setError('')
+  }
+
+  async function guardar(estado, avatar) {
     setGuardando(true)
     setError('')
 
@@ -56,9 +65,11 @@ export default function Respuesta({ token }) {
       const actualizado = await leerRespuesta('/api/rsvp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, status: estado }),
+        body: JSON.stringify({ token, status: estado, avatarId: avatar }),
       })
       setInvitado(actualizado)
+      setEligiendoAvatar(false)
+      alGuardar()
     } catch (error) {
       setError(error.message)
     } finally {
@@ -75,22 +86,76 @@ export default function Respuesta({ token }) {
         <>
           <p>Invitación para <strong>{invitado.name}</strong></p>
           <div className="acciones-respuesta">
-            {opciones.map(({ estado, etiqueta, clase }) => (
-              <button
-                key={estado}
-                className={`boton ${clase}`}
-                type="button"
-                disabled={guardando || invitado.status === estado}
-                onClick={() => guardar(estado)}
-              >
-                {etiqueta}
-              </button>
-            ))}
+            <button
+              className="boton boton-principal"
+              type="button"
+              disabled={guardando}
+              aria-expanded={eligiendoAvatar}
+              aria-controls={eligiendoAvatar ? 'selector-avatar' : undefined}
+              onClick={alternarSelector}
+            >
+              {confirmado ? (avatarGuardado ? 'Cambiar avatar' : 'Elegir avatar') : 'Voy'}
+            </button>
+            <button
+              className="boton boton-secundario"
+              type="button"
+              disabled={guardando || invitado.status === 'declined'}
+              onClick={() => guardar('declined')}
+            >
+              No puedo ir
+            </button>
           </div>
+          {eligiendoAvatar && (
+            <form
+              id="selector-avatar"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (puedeGuardarAvatar) guardar('accepted', avatarId)
+              }}
+            >
+              <fieldset className="selector-avatar" disabled={guardando} aria-describedby="visibilidad-avatar">
+                <legend>Elegí tu avatar</legend>
+                <p id="visibilidad-avatar">Tu primer nombre y tu avatar aparecerán en La pandilla.</p>
+                <div className="opciones-avatar">
+                  {avatares.map((avatar) => (
+                    <label key={avatar.id} className="opcion-avatar">
+                      <input
+                        type="radio"
+                        name="avatar"
+                        value={avatar.id}
+                        checked={avatarId === avatar.id}
+                        onChange={() => setAvatarId(avatar.id)}
+                      />
+                      <span className="tarjeta-avatar">
+                        <Retrato avatar={avatar} />
+                        <span>{avatar.nombre}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="acciones-respuesta">
+                <button className="boton boton-principal" type="submit" disabled={!puedeGuardarAvatar}>
+                  {confirmado ? 'Guardar avatar' : 'Confirmar asistencia'}
+                </button>
+                {!confirmado && (
+                  <button
+                    className="boton boton-secundario"
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => guardar('accepted')}
+                  >
+                    Confirmar sin avatar
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
           <div role="status">
             {(guardando || leyendas[invitado.status]) && (
               <p>{guardando ? 'Guardando tu respuesta…' : leyendas[invitado.status]}</p>
             )}
+            {!guardando && avatarGuardado && <p>Tu avatar en La pandilla es <strong>{avatarGuardado.nombre}</strong>.</p>}
           </div>
         </>
       )}

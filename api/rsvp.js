@@ -9,8 +9,8 @@ export default {
         return json({ guest: await guestResponse(token) })
       }
       if (request.method === 'POST') {
-        const { token, status } = await readJson(request)
-        return json({ guest: await saveGuestResponse(token, status) })
+        const { token, status, avatarId } = await readJson(request)
+        return json({ guest: await saveGuestResponse(token, status, avatarId) })
       }
 
       return methodNotAllowed()
